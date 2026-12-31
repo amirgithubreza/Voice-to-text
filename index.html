@@ -1,0 +1,23 @@
+<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>:root{--bg:#eef0fb;--c:#fff;--i:#1d1742}@media(prefers-color-scheme:dark){:root{--bg:#120e29;--c:#201a43;--i:#f1efff}}
+body{margin:0;padding:20px 20px 150px;background:var(--bg);color:var(--i);font:17px/1.8 system-ui}
+input,button,textarea{font:inherit;color:inherit;background:var(--c);border:0;border-radius:16px;padding:10px 14px}
+input,textarea{width:100%;box-sizing:border-box}textarea{height:130px}.card{background:var(--c);border-radius:22px;padding:12px;margin:12px 0}
+#orb{position:fixed;bottom:28px;left:calc(50% - 48px);width:96px;height:96px;border-radius:50%;background:linear-gradient(135deg,#6a4cff,#ff5d8f);color:#fff;transition:box-shadow .1s}</style>
+<h1>VOXMITIS</h1><p id="st" role="status">آفلاین و روی گوشی شما</p><input id="q" placeholder="جستجو"><div id="list"></div><button id="orb">ضبط</button>
+<script>
+let notes=JSON.parse(localStorage.n||"[]"),on=false,busy=false;
+const $=id=>document.getElementById(id),save=()=>localStorage.n=JSON.stringify(notes);
+function draw(){$("list").innerHTML="";notes.filter(n=>n.t.includes($("q").value)).forEach(n=>{
+ const d=document.createElement("div");d.className="card";d.innerHTML="<textarea></textarea><button>کپی</button> <button>اشتراک</button> <button>★</button> <button>حذف</button>";
+ const t=d.firstChild,b=d.querySelectorAll("button");t.value=n.t;t.oninput=()=>{n.t=t.value;save()};
+ b[0].onclick=()=>{Native.copy(n.t);$("st").textContent="کپی شد"};b[1].onclick=()=>Native.share(n.t);
+ b[2].style.color=n.f?"#ff5d8f":"";b[2].onclick=()=>{n.f=!n.f;notes.sort((x,y)=>!!y.f-!!x.f);save();draw()};
+ b[3].onclick=()=>{if(confirm("حذف شود؟")){notes.splice(notes.indexOf(n),1);save();draw()}};$("list").append(d)})}
+function idle(m){busy=on=false;$("orb").textContent="ضبط";$("orb").style.boxShadow="";$("st").textContent=m}
+$("orb").onclick=()=>{if(busy)return;if(!on){if(!Native.start())return idle("مجوز میکروفون را فعال کنید");on=true;$("orb").textContent="پایان";$("st").textContent="● گوش می‌دهم"}else{busy=true;$("orb").textContent="…";$("st").textContent="در حال تبدیل به متن";Native.stop()}};
+function onLevel(v){if(on&&!busy)$("orb").style.boxShadow=`0 0 0 ${8+v*200}px #6a4cff44`}
+function onText(t){if(t){notes.unshift({t,f:false});save();draw()}idle(t?"آماده شد":"صدایی تشخیص داده نشد")}
+function onFail(){idle("تبدیل انجام نشد")}
+$("q").oninput=draw;draw();
+</script>
