@@ -1,0 +1,32 @@
+name: APK
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - name: Build tinyasr and APK
+        run: |
+          set -e
+          git clone --depth 1 https://github.com/dkaraush/tinyasr ../tinyasr
+          rustup target add aarch64-linux-android
+          cargo install cargo-ndk
+          export ANDROID_NDK_HOME=$ANDROID_NDK_LATEST_HOME
+          (cd ../tinyasr && cargo ndk -t arm64-v8a --platform 26 build --release --features c-api)
+          M=app/src/main; mkdir -p $M/cpp $M/java $M/assets
+          cp build.gradle app/
+          cp AndroidManifest.xml $M/
+          cp Main.kt $M/java/
+          cp index.html $M/assets/
+          cp jni.c CMakeLists.txt ../tinyasr/include/tinyasr.h ../tinyasr/target/aarch64-linux-android/release/libtinyasr.a $M/cpp/
+          rm build.gradle
+          ls ../tinyasr/models
+          gunzip -c ../tinyasr/models/en-fa*.tzf.gz > $M/assets/asr.tzf
+          curl -fL -o $M/assets/vad.onnx https://github.com/snakers4/silero-vad/raw/master/src/silero_vad/data/silero_vad.onnx
+          gradle :app:assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: VOXMITIS-apk, path: app/build/outputs/apk/debug/app-debug.apk }
